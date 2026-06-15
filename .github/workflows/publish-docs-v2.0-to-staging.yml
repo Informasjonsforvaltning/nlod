@@ -1,5 +1,8 @@
 name: build adocs and publish develop v2.0 to staging
 
+permissions:
+  contents: read
+
 on:
   push:
     branches:
@@ -9,37 +12,20 @@ on:
   workflow_dispatch:
 
 jobs:
-  adoc_build:
-    runs-on: ubuntu-latest
-    name: asciidoctor build
-
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v3
-        with:
-          ref: develop
-
-      - name: Build html nlod 2.0 no
-        id: adocbuild_no
-        uses: avattathil/asciidoctor-action@master
-        with:
-          program: "asciidoctor -D docs/2.0/no -o index.html -a lang=nb docs/2.0/no/index.adoc"
-
-      - name: Build html nlod 2.0 en
-        id: adocbuild_en
-        uses: avattathil/asciidoctor-action@master
-        with:
-          program: "asciidoctor -D docs/2.0/en -o index.html -a lang=en docs/2.0/en/index.adoc"
-
-      - name: Upload html nlod 2.0 to static-rdf-server
-        uses: Informasjonsforvaltning/upload-files-to-static-rdf-server-action@v3.2.0
-        id: upload-nlod
-        with:
-          ontology-type: "licence"
-          ontology: "nlod"
-          version: "2.0"
-          host: "https://staging.fellesdatakatalog.digdir.no"
-          api-key: ${{ secrets.STATIC_RDF_SERVER_API_KEY_STAGING }}
-          files: |
-            docs/2.0/no/index.html text/html nb
-            docs/2.0/en/index.html text/html en
+  upload-v2-to-staging:
+    name: Upload nlod 2.0 to static-rdf-server (staging)
+    uses: Informasjonsforvaltning/workflows/.github/workflows/specification-upload-files.yaml@main
+    with:
+      ref: develop
+      version: "2.0"
+      program_html: |
+        asciidoctor -D docs/2.0/no -o index.html -a lang=nb docs/2.0/no/index.adoc
+        asciidoctor -D docs/2.0/en -o index.html -a lang=en docs/2.0/en/index.adoc
+      host: https://staging.fellesdatakatalog.digdir.no
+      ontology: nlod
+      ontology-type: licence
+      files: |
+        docs/2.0/no/index.html text/html nb
+        docs/2.0/en/index.html text/html en
+    secrets:
+      STATIC_RDF_SERVER_API_KEY: ${{ secrets.STATIC_RDF_SERVER_API_KEY_STAGING }}

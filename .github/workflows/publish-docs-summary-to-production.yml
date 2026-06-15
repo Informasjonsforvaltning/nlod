@@ -1,5 +1,8 @@
 name: build adocs and publish main summary to production
 
+permissions:
+  contents: read
+
 on:
   push:
     branches:
@@ -10,36 +13,19 @@ on:
   workflow_dispatch:
 
 jobs:
-  adoc_build:
-    runs-on: ubuntu-latest
-    name: asciidoctor build
-
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v3
-        with:
-          ref: main
-
-      - name: Build html nlod summary nb
-        id: adocbuild-summary-nb
-        uses: avattathil/asciidoctor-action@master
-        with:
-          program: "asciidoctor -D docs -o index-nb.html -a lang=nb docs/index-nb.adoc"
-
-      - name: Build html nlod summary en
-        id: adocbuild-summary-en
-        uses: avattathil/asciidoctor-action@master
-        with:
-          program: "asciidoctor -D docs -o index-en.html -a lang=nb docs/index-en.adoc"
-
-      - name: Upload html nlod summary to static-rdf-server
-        uses: Informasjonsforvaltning/upload-files-to-static-rdf-server-action@v3.2.0
-        id: upload-summary
-        with:
-          ontology-type: "licence"
-          ontology: "nlod"
-          host: "https://fellesdatakatalog.digdir.no"
-          api-key: ${{ secrets.STATIC_RDF_SERVER_API_KEY }}
-          files: |
-            docs/index-nb.html text/html nb
-            docs/index-en.html text/html en
+  upload-summary-to-production:
+    name: Upload nlod summary to static-rdf-server (production)
+    uses: Informasjonsforvaltning/workflows/.github/workflows/specification-upload-files.yaml@main
+    with:
+      ref: main
+      program_html: |
+        asciidoctor -D docs -o index-nb.html -a lang=nb docs/index-nb.adoc
+        asciidoctor -D docs -o index-en.html -a lang=en docs/index-en.adoc
+      host: https://fellesdatakatalog.digdir.no
+      ontology: nlod
+      ontology-type: licence
+      files: |
+        docs/index-nb.html text/html nb
+        docs/index-en.html text/html en
+    secrets:
+      STATIC_RDF_SERVER_API_KEY: ${{ secrets.STATIC_RDF_SERVER_API_KEY }}
